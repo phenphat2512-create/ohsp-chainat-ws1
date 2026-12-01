@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workshop 1 | Dashboard ทันตสาธารณสุขชัยนาท</title>
+  <style>
+    :root{color-scheme:light;--ink:#172d3a;--muted:#4d6570;--accent:#00665b;--line:#d5e2e5;--bg:#f2f6f7;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Leelawadee UI",sans-serif}
+    header{background:#103845;color:white}header .wrap{padding-block:32px 38px}h1,h2,p{margin:0}h1{font-size:clamp(1.7rem,4.5vw,2.65rem);line-height:1.23}h2{font-size:1.2rem}
+    header p{color:#d5ecec;margin-bottom:7px}main{padding-block:20px 42px}
+    .wrap{width:min(1120px,calc(100% - 32px));margin-inline:auto}.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px}
+    .upload,.summary,.cards{margin-bottom:16px}.upload-grid,.cards{display:grid;gap:12px}.upload-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-block:12px}
+    .cards{grid-template-columns:repeat(4,minmax(0,1fr))}.file-box{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.file-box p{overflow-wrap:anywhere}.help,.muted{color:var(--muted);font-size:.9rem}
+    .help{margin-top:5px}.alert{background:#fff0eb;color:#8b2d1b;border:1px solid #efbcae;border-radius:8px;padding:10px;margin-top:9px}
+    label{display:block;font-weight:650;margin-bottom:5px}input,select{font:inherit;max-width:100%;color:var(--ink)}select{background:white;border:1px solid #81989d;border-radius:7px;padding:6px 10px;min-width:125px}
+    input::file-selector-button{font:inherit;color:var(--accent);font-weight:650;background:#e8f4f0;border:1px solid #bcd8cf;border-radius:6px;margin-right:8px;padding:5px 9px;cursor:pointer}
+    :focus-visible{outline:3px solid #1679a2;outline-offset:3px}.card span{display:block}.card strong{display:block;font-size:clamp(1.4rem,4vw,2.1rem);color:var(--accent);line-height:1.18;margin-block:5px}
+    .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:9px}.toolbar label{margin:0}.toolbar h2{margin-right:auto}
+    .chart{margin-bottom:16px}.chart-frame{position:relative;height:340px;margin-top:12px}.bar-list{padding:0;margin:12px 0 0;list-style:none;display:grid;gap:8px}
+    .bar-list li{display:grid;grid-template-columns:minmax(90px,1.2fr) minmax(40px,3fr) minmax(65px,.7fr);align-items:center;gap:8px}
+    .bar-track{background:#e6efef;border-radius:4px;height:14px;overflow:hidden}.bar-fill{display:block;background:#007d70;height:100%;border-radius:4px}.bar-value{text-align:right}
+    .scroll{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;min-width:770px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+    thead th{background:#edf4f5;font-size:.87rem}th:first-child,td:first-child{text-align:left}th[scope=row]{font-weight:650}tbody tr:nth-child(even){background:#f8fbfb}
+    .notes{margin-top:12px}.notes summary{cursor:pointer;font-weight:650}.notes p{margin-top:6px}.num{font-variant-numeric:tabular-nums}
+    [hidden]{display:none!important}
+    @media(max-width:640px){.wrap{width:calc(100% - 24px)}.panel,.card{padding:13px}.upload-grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-frame{height:310px}}
+  </style>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p>Workshop 1 · เชื่อมข้อมูล HDC และทรัพยากร</p>
+      <h1>Dashboard ทันตสาธารณสุขชัยนาท</h1>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel upload" aria-labelledby="upload-title">
+      <h2 id="upload-title">เลือกไฟล์ข้อมูล</h2>
+      <p class="help">เลือก CSV ผลงานและ CSV ทรัพยากร เบราว์เซอร์อ่านไฟล์ในเครื่อง</p>
+      <div class="upload-grid">
+        <div class="file-box">
+          <label for="hdc-file">ผลงาน HDC</label>
+          <input id="hdc-file" type="file" accept=".csv,text/csv" aria-describedby="hdc-status hdc-error">
+          <p class="help" id="hdc-status" aria-live="polite">เลือก hdc_facility.csv หรือ hdc.csv</p>
+          <p class="alert" id="hdc-error" role="alert" hidden></p>
+        </div>
+        <div class="file-box">
+          <label for="resource-file">ทรัพยากรหน่วยบริการ</label>
+          <input id="resource-file" type="file" accept=".csv,text/csv" aria-describedby="resource-status resource-error">
+          <p class="help" id="resource-status" aria-live="polite">เลือก resource.csv</p>
+          <p class="alert" id="resource-error" role="alert" hidden></p>
+        </div>
+      </div>
+    </section>
+    <div id="results" hidden>
+      <section class="panel summary" aria-labelledby="summary-title">
+        <div class="toolbar">
+          <h2 id="summary-title">ภาพรวมตัวชี้วัด</h2>
+          <label for="indicator">รหัสตัวชี้วัด</label>
+          <select id="indicator"></select>
+        </div>
+        <p id="scope" aria-live="polite"></p>
+        <p id="coverage" class="help"></p>
+      </section>
+      <section class="cards" aria-label="ตัวเลขสรุป">
+        <article class="card"><span>ร้อยละผลงาน</span><strong id="province-rate" class="num">—</strong><span id="rate-note" class="muted"></span></article>
+        <article class="card"><span>ทันตแพทย์ประจำ</span><strong id="dentists" class="num">—</strong><span id="dentist-note" class="muted"></span></article>
+        <article class="card"><span>เจ้าพนักงานทันตสาธารณสุข</span><strong id="nurses" class="num">—</strong><span id="nurse-note" class="muted"></span></article>
+        <article class="card"><span>จำนวนยูนิตทำฟัน</span><strong id="units" class="num">—</strong><span id="unit-note" class="muted"></span></article>
+      </section>
+      <section class="panel chart" aria-labelledby="chart-title">
+        <h2 id="chart-title">ร้อยละผลงานรายอำเภอ</h2>
+        <p class="help" id="chart-caption"></p>
+        <div class="chart-frame" id="chart-frame" hidden><canvas id="chart" role="img" aria-labelledby="chart-title chart-caption"></canvas></div>
+        <ol class="bar-list" id="chart-offline" aria-label="กราฟร้อยละรายอำเภอ"></ol>
+      </section>
+      <section class="panel" aria-labelledby="table-title">
+        <h2 id="table-title">ตารางผลงานและทรัพยากรรายอำเภอ</h2>
+        <div class="scroll" role="region" aria-label="ตารางเลื่อนแนวนอน" tabindex="0">
+          <table>
+            <thead><tr>
+              <th scope="col">อำเภอ</th><th scope="col">ตัวตั้ง</th><th scope="col">ตัวหาร</th><th scope="col">ร้อยละ</th>
+              <th scope="col">ทันตแพทย์ประจำ</th><th scope="col">เจ้าพนักงานทันตฯ</th><th scope="col">ยูนิต (เครื่อง)</th><th scope="col">ผลงานต่อบุคลากร 1 คน*</th>
+            </tr></thead>
+            <tbody id="district-rows"></tbody>
+          </table>
+        </div>
+        <details class="notes" open>
+          <summary>วิธีอ่านตัวเลข</summary>
+          <p class="help">ร้อยละคำนวณจากผลรวมตัวตั้งหารผลรวมตัวหาร เครื่องหมาย — หมายถึงข้อมูลไม่พอคำนวณหรือไม่มีตัวหาร ส่วน 0 คือค่าศูนย์ที่บันทึกไว้</p>
+          <p class="help">* ใช้เฉพาะหน่วยบริการที่รหัสและอำเภอตรงกัน และทราบยอดบุคลากรทั้งสองประเภท ตัวตั้งใช้ผลงานของหน่วยบริการชุดเดียวกัน หารด้วยทันตแพทย์ประจำและเจ้าพนักงานทันตสาธารณสุขรวมกัน</p>
+          <p class="help">ทรัพยากรนับตามหน่วยบริการที่มีในไฟล์ สถานะว่ามียูนิตใช้บอกจำนวนหน่วยบริการที่รายงานว่ามีเครื่องได้ ส่วนจำนวนเครื่องต้องมีตัวเลขแยกต่างหาก</p>
+        </details>
+      </section>
+    </div>
+  </main>
+  <script>
+    "use strict";
+    const required = {
+      hdc: ["district_code", "district_name", "indicator_code", "target", "result"],
+      resource: ["district_code", "hospcode", "hosp_name", "dentist", "dental_nurse", "dental_unit"]
+    };
+    const inputs = {hdc: [], resource: []};
+    const pending = {hdc: 0, resource: 0};
+    const $ = id => document.getElementById(id);
+    const integer = new Intl.NumberFormat("th-TH");
+    const decimal = new Intl.NumberFormat("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const countText = n => n === null ? "—" : integer.format(n);
+    const percentText = n => n === null ? "—" : decimal.format(n) + "%";
+    const ratio = (num, den) => den ? num / den * 100 : null;
+    let chart = null;
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], field = "", state = "start";
+      function pushField() {
+        row.push(field.trim());
+        field = "";
+        state = "start";
+      }
+      function pushRow() {
+        pushField();
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+      }
+      const csv = text.replace(/^\uFEFF/, "");
+      for (let i = 0; i < csv.length; i++) {
+        const char = csv[i];
+        if (state === "quoted") {
+          if (char === '"' && csv[i + 1] === '"') { field += '"'; i++; }
+          else if (char === '"') state = "closed";
+          else field += char;
+          continue;
+        }
+        if (char === ",") { pushField(); continue; }
+        if (char === "\n" || char === "\r") {
+          if (char === "\r" && csv[i + 1] === "\n") i++;
+          pushRow();
+          continue;
+        }
+        if (char === '"' && state === "start") { state = "quoted"; continue; }
+        if (state === "closed" && (char === " " || char === "\t")) continue;
+        if (state === "closed" || char === '"') throw new Error("รูปแบบเครื่องหมายคำพูดใน CSV ไม่ถูกต้อง");
+        field += char;
+        state = "plain";
+      }
+      if (state === "quoted") throw new Error("พบเครื่องหมายคำพูดที่ยังปิดไม่ครบใน CSV");
+      pushRow();
+      return rows;
+    }
+
+    function parseCount(value, key, row, allowBlank) {
+      if (allowBlank && value === "") return null;
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new Error("รายการที่ " + row + " ต้องใส่จำนวนเต็มตั้งแต่ 0 ใน " + key);
+      }
+      return Number(value);
+    }
+
+    function validateCsv(text, kind) {
+      const [rawHeaders, ...rows] = parseCsv(text);
+      if (!rawHeaders) throw new Error("ไฟล์ CSV ว่าง");
+      const headers = rawHeaders.map(header => header.toLowerCase());
+      const missing = required[kind].filter(header => !headers.includes(header));
+      if (missing.length) throw new Error("ไม่พบคอลัมน์ " + missing.join(", "));
+      if (new Set(headers).size !== headers.length) throw new Error("มีชื่อคอลัมน์ซ้ำ");
+      if (!rows.length) throw new Error("ไฟล์มีหัวตาราง แต่ไม่มีข้อมูล");
+      const seen = new Set();
+      const modes = new Map();
+      return rows.map((row, index) => {
+        const rowNo = index + 2;
+        if (row.length !== headers.length) throw new Error("จำนวนช่องในรายการที่ " + rowNo + " ไม่ตรงกับหัวตาราง");
+        const data = Object.fromEntries(headers.map((key, i) => [key, row[i]]));
+        const code = data.district_code;
+        const facility = data.hospcode || "";
+        if (!/^\d{4}$/.test(code)) throw new Error("รายการที่ " + rowNo + " ต้องมีรหัสอำเภอ 4 หลัก");
+        if ((kind === "resource" || facility) && !/^\d{1,5}$/.test(facility)) {
+          throw new Error("รายการที่ " + rowNo + " มีรหัสหน่วยบริการไม่ถูกต้อง");
+        }
+        data.hospcode = facility ? facility.padStart(5, "0") : "";
+        if (kind === "hdc") {
+          if (!data.district_name || !data.indicator_code) throw new Error("ชื่ออำเภอหรือรหัสตัวชี้วัดว่างในรายการที่ " + rowNo);
+          const metric = data.indicator_code;
+          const scope = facility ? "facility" : "district";
+          if (modes.has(metric) && modes.get(metric) !== scope) throw new Error("ตัวชี้วัด " + metric + " มีทั้งข้อมูลรายหน่วยบริการและรายอำเภอ");
+          modes.set(metric, scope);
+          data.target = parseCount(data.target, "target", rowNo, false);
+          data.result = parseCount(data.result, "result", rowNo, false);
+        } else {
+          if (!data.hosp_name) throw new Error("ชื่อหน่วยบริการว่างในรายการที่ " + rowNo);
+          for (const key of ["dentist", "dental_nurse", "dental_unit"]) data[key] = parseCount(data[key], key, rowNo, true);
+        }
+        const key = kind === "hdc" ? data.indicator_code + "|" + (data.hospcode || code) : data.hospcode;
+        if (seen.has(key)) throw new Error("พบข้อมูลซ้ำในรายการที่ " + rowNo + " (รหัส " + key + ")");
+        seen.add(key);
+        return data;
+      });
+    }
+
+    function summarized(rows, key) {
+      const known = rows.filter(row => row[key] !== null);
+      return {value: known.length ? known.reduce((sum, row) => sum + row[key], 0) : null, known: known.length};
+    }
+
+    function summarize(hdc, resources) {
+      const facilityMode = Boolean(hdc[0]?.hospcode);
+      const hdcDistricts = new Map();
+      const resourceDistricts = new Map();
+      const resourceByCode = new Map(resources.map(row => [row.hospcode, row]));
+      for (const line of resources) {
+        if (!resourceDistricts.has(line.district_code)) resourceDistricts.set(line.district_code, []);
+        resourceDistricts.get(line.district_code).push(line);
+      }
+      const labels = new Map();
+      for (const row of hdc) {
+        labels.set(row.district_code, row.district_name);
+        if (!hdcDistricts.has(row.district_code)) hdcDistricts.set(row.district_code, []);
+        hdcDistricts.get(row.district_code).push(row);
+      }
+      let matched = 0, staffMatched = 0, conflicts = 0;
+      const codes = new Set([...hdcDistricts.keys(), ...resourceDistricts.keys()]);
+      const districts = Array.from(codes, code => {
+        const results = hdcDistricts.get(code) || [];
+        const staff = resourceDistricts.get(code) || [];
+        let matchedResult = 0, matchedPersonnel = 0, staffUnits = 0;
+        if (facilityMode) {
+          for (const row of results) {
+            const unit = resourceByCode.get(row.hospcode);
+            if (!unit) continue;
+            if (unit.district_code !== code) { conflicts++; continue; }
+            matched++;
+            if (unit.dentist === null || unit.dental_nurse === null) continue;
+            staffMatched++;
+            staffUnits++;
+            matchedResult += row.result;
+            matchedPersonnel += unit.dentist + unit.dental_nurse;
+          }
+        }
+        const result = results.reduce((sum, row) => sum + row.result, 0);
+        const target = results.reduce((sum, row) => sum + row.target, 0);
+        return {
+          code, name: labels.get(code) || "อำเภอรหัส " + code, hasHdc: results.length > 0, result, target,
+          rate: ratio(result, target), dentist: summarized(staff, "dentist").value,
+          nurse: summarized(staff, "dental_nurse").value, units: summarized(staff, "dental_unit").value,
+          perPerson: matchedPersonnel ? matchedResult / matchedPersonnel : null,
+          matchedResult, matchedPersonnel, staffUnits, hdcUnits: results.length
+        };
+      }).sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || a.code.localeCompare(b.code));
+      const target = districts.reduce((sum, row) => sum + row.target, 0);
+      const result = districts.reduce((sum, row) => sum + row.result, 0);
+      return {districts, target, result, facilityMode, matched, staffMatched, conflicts};
+    }
+
+    function renderChart(districts, exportBasis) {
+      const fallback = $("chart-offline");
+      const frame = $("chart-frame");
+      if (chart) { chart.destroy(); chart = null; }
+      frame.hidden = true;
+      fallback.hidden = false;
+      fallback.replaceChildren();
+      const max = Math.max(1, Math.ceil(Math.max(...districts.map(row => row.rate ?? 0))));
+      for (const row of districts) {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        const track = document.createElement("span");
+        const fill = document.createElement("span");
+        const value = document.createElement("span");
+        name.textContent = row.name;
+        track.className = "bar-track";
+        track.setAttribute("aria-hidden", "true");
+        fill.className = "bar-fill";
+        fill.style.width = (row.rate ?? 0) / max * 100 + "%";
+        track.append(fill);
+        value.className = "bar-value num";
+        value.textContent = percentText(row.rate);
+        item.append(name, track, value);
+        fallback.append(item);
+      }
+      if (!window.Chart) return;
+      frame.hidden = false;
+      try {
+        chart = new window.Chart($("chart"), {
+          type: "bar",
+          data: {
+            labels: districts.map(row => row.name),
+            datasets: [{data: districts.map(row => row.rate), backgroundColor: "#007d70", borderRadius: 4}]
+          },
+          options: {
+            indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: false,
+            scales: {x: {beginAtZero: true, ticks: {callback: n => n + "%"}}},
+            plugins: {legend: {display: false}, tooltip: {callbacks: {
+              label: item => (exportBasis ? "ผ่านเกณฑ์ " : "ผลงาน ") + percentText(item.parsed.x)
+            }}}
+          }
+        });
+        fallback.hidden = true;
+      } catch {
+        frame.hidden = true;
+      }
+    }
+
+    function render() {
+      const indicator = $("indicator").value;
+      const hdc = inputs.hdc.filter(row => row.indicator_code === indicator);
+      const resources = inputs.resource;
+      $("results").hidden = !hdc.length || !resources.length;
+      if (!hdc.length || !resources.length) return;
+      const view = summarize(hdc, resources);
+      const exportBasis = hdc.every(row => row.basis === "exported_rows");
+      $("province-rate").textContent = percentText(ratio(view.result, view.target));
+      $("rate-note").textContent = countText(view.result) + " / " + countText(view.target) +
+        (exportBasis ? " รายการในไฟล์ส่งออก" : " (ตัวตั้ง / ตัวหาร)");
+      const label = indicator === "17.11" ? "17.11 เด็ก 6–12 ปี" : "ตัวชี้วัด " + indicator;
+      $("scope").textContent = label + (exportBasis ? " · ร้อยละผ่านเกณฑ์จากข้อมูลที่ส่งออก" : "");
+      $("coverage").textContent = view.facilityMode ?
+        "จับคู่ทรัพยากรกับผลงานได้ " + countText(view.matched) + " จาก " + countText(hdc.length) +
+        " หน่วยบริการ" + (view.conflicts ? " · รหัสอำเภอไม่ตรง " + countText(view.conflicts) + " แห่ง" : "") :
+        "ไฟล์ผลงานเป็นรายอำเภอ จึงยังจับคู่ยอดผลงานกับบุคลากรของแต่ละหน่วยบริการไม่ได้";
+      for (const [id, key] of [["dentist", "dentist"], ["nurse", "dental_nurse"], ["unit", "dental_unit"]]) {
+        const resource = summarized(resources, key);
+        $(id === "dentist" ? "dentists" : id === "nurse" ? "nurses" : "units").textContent = countText(resource.value);
+        $(id + "-note").textContent = "มีตัวเลข " + countText(resource.known) + " / " + countText(resources.length) + " แห่ง";
+      }
+      const withUnitStatus = resources.filter(row => ["มี", "มี/ชำรุด"].includes(row.dental_unit_status)).length;
+      if (withUnitStatus) $("unit-note").textContent += " · ระบุว่ามียูนิต " + countText(withUnitStatus) + " แห่ง";
+      $("chart-caption").textContent = (exportBasis ? "ร้อยละผ่านเกณฑ์จากข้อมูลที่ส่งออก" : "ตัวตั้ง ÷ ตัวหาร × 100") +
+        " · เรียงจากมากไปน้อย";
+      const tbody = $("district-rows");
+      tbody.replaceChildren();
+      for (const row of view.districts) {
+        const tr = tbody.insertRow();
+        const th = document.createElement("th");
+        th.scope = "row";
+        th.textContent = row.name;
+        tr.append(th);
+        const values = [countText(row.hasHdc ? row.result : null), countText(row.hasHdc ? row.target : null),
+          percentText(row.rate), countText(row.dentist), countText(row.nurse), countText(row.units)];
+        for (const value of values) tr.insertCell().textContent = value;
+        const last = tr.insertCell();
+        last.textContent = row.perPerson === null ? "—" : decimal.format(row.perPerson);
+        if (view.facilityMode && row.staffUnits) {
+          const note = document.createElement("div");
+          note.className = "muted";
+          note.textContent = countText(row.matchedResult) + " ผลงาน / " + countText(row.matchedPersonnel) +
+            " คน · " + countText(row.staffUnits) + "/" + countText(row.hdcUnits) + " แห่ง";
+          last.append(note);
+        }
+      }
+      renderChart(view.districts, exportBasis);
+    }
+
+    function updateIndicators() {
+      const select = $("indicator");
+      const current = select.value;
+      const codes = [...new Set(inputs.hdc.map(row => row.indicator_code))];
+      codes.sort((a, b) => a.localeCompare(b, "th", {numeric: true}));
+      select.replaceChildren(...codes.map(code => {
+        const option = document.createElement("option");
+        option.value = code;
+        option.textContent = code;
+        return option;
+      }));
+      if (codes.includes(current)) select.value = current;
+    }
+
+    for (const kind of Object.keys(required)) {
+      $(kind + "-file").addEventListener("change", event => {
+        const file = event.currentTarget.files[0];
+        const generation = ++pending[kind];
+        const error = $(kind + "-error");
+        const status = $(kind + "-status");
+        error.hidden = true;
+        inputs[kind] = [];
+        if (kind === "hdc") updateIndicators();
+        render();
+        if (!file) { status.textContent = "ยังไม่ได้เลือกไฟล์"; return; }
+        status.textContent = "กำลังอ่าน " + file.name;
+        const reader = new FileReader();
+        function fail(message) {
+          if (generation !== pending[kind]) return;
+          error.textContent = message;
+          error.hidden = false;
+          status.textContent = "เลือกไฟล์ CSV อีกครั้ง";
+        }
+        reader.onerror = () => fail("เปิดอ่านไฟล์นี้ไม่ได้");
+        reader.onload = () => {
+          if (generation !== pending[kind]) return;
+          try {
+            inputs[kind] = validateCsv(reader.result, kind);
+          } catch (issue) { fail(issue.message); return; }
+          status.textContent = file.name + " · " + countText(inputs[kind].length) + " รายการ";
+          if (kind === "hdc") updateIndicators();
+          render();
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+    }
+    $("indicator").addEventListener("change", render);
+  </script>
+</body>
+</html>
